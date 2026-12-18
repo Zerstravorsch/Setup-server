@@ -3,6 +3,8 @@
 set -u
 
 export DEBIAN_FRONTEND=noninteractive
+# 'su' tanpa tanda '-' di Debian tidak memuat /usr/sbin ke PATH (sshd, a2enmod, adduser, dll ada di sana)
+export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 APT_OPTS=(-y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold")
 
 # ------------------------------------------------------------
@@ -152,6 +154,10 @@ sed -i -E '/^\s*#?\s*Port\s+/d' /etc/ssh/sshd_config
 sed -i "1i Port $SSHPORT" /etc/ssh/sshd_config
 
 # Validasi konfigurasi sebelum restart
+if ! command -v sshd >/dev/null 2>&1; then
+    echo "Perintah sshd tidak ditemukan. Pastikan openssh-server terpasang dengan benar."
+    exit 1
+fi
 if ! sshd -t; then
     echo "Konfigurasi SSH tidak valid, mengembalikan backup..."
     cp "$(ls -t /etc/ssh/sshd_config.bak.* | head -1)" /etc/ssh/sshd_config
